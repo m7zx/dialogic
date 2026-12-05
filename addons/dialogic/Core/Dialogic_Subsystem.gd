@@ -80,20 +80,34 @@ func get_extra_state() -> Dictionary:
 
 
 ## Packs all the exported variables into a dictionary.
+## Arrays and dictionaries are copied, so the packed state doesn't change with the subsystem.
 func pack_exported_state() -> Dictionary:
 	var info := {}
 	for i in self.script.get_script_property_list():
 		if i.usage & PROPERTY_USAGE_EDITOR == PROPERTY_USAGE_EDITOR:
-			info[i.name] = self.get(i.name)
+			info[i.name] = _copy_state_value(self.get(i.name))
 	return info
 
 
 ## Unpacks the values from the given info dictionary into the exported variables.
+## Arrays and dictionaries are copied, so the subsystem doesn't change the given info.
 func unpack_state(info:Dictionary) -> void:
 	var leftovers := info.duplicate()
 	for i in self.script.get_script_property_list():
 		if i.usage & PROPERTY_USAGE_EDITOR == PROPERTY_USAGE_EDITOR:
 			if i.name in info:
-				self.set(i.name, info[i.name])
+				self.set(i.name, _copy_state_value(info[i.name]))
 				leftovers.erase(i.name)
 	set_meta("extra_state", leftovers)
+
+
+## Returns a deep copy of arrays, dictionaries and packed arrays, which are shared by reference.
+## Other values are returned as they are.
+static func _copy_state_value(value: Variant) -> Variant:
+	if value is Array:
+		return (value as Array).duplicate(true)
+	if value is Dictionary:
+		return (value as Dictionary).duplicate(true)
+	if typeof(value) >= TYPE_PACKED_BYTE_ARRAY and typeof(value) <= TYPE_PACKED_VECTOR4_ARRAY:
+		return value.duplicate()
+	return value
