@@ -337,9 +337,9 @@ func update_name_label(character:DialogicCharacter, force := false):
 	elif character_id != speaker_identifier:
 		speaker_updated.emit(character)
 		speaker_identifier = character_id
-	else:
-		return
 
+	# Also refresh the label when the same character speaks again: their display
+	# name can contain variables that changed since their last line.
 	var name_label_text := get_character_name_parsed(character)
 
 	for name_label in get_tree().get_nodes_in_group("dialogic_name_label"):
